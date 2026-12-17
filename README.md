@@ -9,8 +9,7 @@
 
 ## Prérequis
 
- 1. L'application Poste-Fichier nécessite un accès à un système de stockage objet RESTful, en l'occurrence Swift qui est intégré à l'infrastructure de l'ENT et employé par l'application. Certaines informations de configuration de ce système de stockage doivent être fournies pour mener à bien la configuration de cette application.
- 2. Swift est un service multi-conteneur. Un conteneur spécifique est nécessaire aux usages de cette application. Il permet de spécifier une taille maximale du stockage allouée à cette application pour l'ENT.
+L'application stocke les fichiers déposés dans un des trois stockages gérés par Ent-core, à déclarer dans la configuration (`ShareBigFiles.java`, au démarrage) : `file-system` (utilisé par le template), `s3` ou `swift`.
 
 ## Construction
 
@@ -30,13 +29,14 @@ Dans le fichier `/share-big-files/deployment/sharebigfiles/conf.json.template` :
 Configurer l'application de la manière suivante :
 <pre>
 {
-      "name": "fr.openent~share-big-files~0.1-SNAPSHOT",
+      "name": "fr.openent~share-big-files~${shareBigFilesVersion}",
       "config": {
         "main" : "fr.openent.sharebigfiles.ShareBigFiles",
         "port" : 8052,
         "app-name" : "ShareBigFiles",
     	"app-address" : "/sharebigfiles",
     	"app-icon" : "sharebigfiles-large",
+        "app-type" : "END_USER",
         "host": "${host}",
         "ssl" : $ssl,
         "auto-redeploy": false,
@@ -45,34 +45,30 @@ Configurer l'application de la manière suivante :
         "app-registry.port" : 8012,
         "mode" : "${mode}",
         "entcore.port" : 8009,
-        "swift": {
-              "uri": "http://$IP:$PORT",
-              "container": "CONTAINER_ID" ,
-               "user":  "$user",
-              "key":  "$key"
+        "file-system" : {
+          "path" : "/srv/sharebigfiles",
+          "flat" : false
         },
         "expirationDateList" : [1,5,10,30],
-        "maxQuota" : 1073741824,
-        "maxRepositoryQuota" : 1099511627776,
-        "purgeFilesCron" : "0 0 23 * * ?"
+        "maxQuota" : 2147483648,
+        "purgeFilesCron" : "0 0 23 * * ?",
+        "enableCheckFileCron": true,
+        "enableCleanFileCron": false
+     }
 }
 </pre>
-Configurer l'ip (**$IP**) et le port (**$PORT**) afin de joindre le backend de stockage adéquat. Renseigner l'utilisateur(**$user**) et la clef(**$key**) pour permettre à l'API coeur de générer un jeton d'authentification.
+Le bloc `file-system` peut être remplacé par un bloc `s3` ou `swift` (stockage objet) ; un des trois est obligatoire.
 
 Les paramètres de configurations suivant peuvent être omis et comportent les valeurs par défaut spécifiées ci-dessus (Extrait de configuration) :
  - "expirationDateList": Liste d'entier (ordre croissant) qui représente la gamme de jours d'expiration disponibles dans l'IHM
 
- - "maxQuota" et "maxRepositoryQuota": Valeurs à définir en octet qui représentent respectivement le quota alloué à chaque usager et la taille maximale du système de stockage objet. Il est à noter, par convention, que la taille du conteneur sur le backend de stockage doit bien évidement correspondre à cette valeur de configuration.
+ - "maxQuota" (défaut 1073741824) et "maxRepositoryQuota" (défaut 1099511627776, absent du template) : valeurs en octets, respectivement le quota alloué à chaque usager et la taille maximale du stockage.
 
  - "purgeFilesCron" : Expression Quartz. Tâche planifiée gérée par le "verticle" qui permet de nettoyer les fichiers qui ont atteint la date d'expiration au passage de celle-ci.
 
-Associer une route d'entée à la configuration du module proxy intégré (`"name": "fr.openent~share-big-files~0.1-SNAPSHOT"`) :
-<pre>
-	{
-		"location": "/sharebigfiles",
-		"proxy_pass": "http://localhost:8052"
-	}
-</pre>
+ - "enableCheckFileCron" (défaut true) et "enableCleanFileCron" (défaut false) : après la purge, le cron vérifie si les fichiers expirés sont encore présents sur le stockage et marque ceux à supprimer ; avec `enableCleanFileCron` à true, il les supprime ensuite du disque. À false, la vérification ne fait que marquer et journaliser.
+
+Il n'y a plus de route à déclarer : dans le springboard, Traefik envoie `/sharebigfiles` au module, que vertx-service-launcher enregistre automatiquement (préfixe tiré de `path-prefix`, ou à défaut du nom de la classe `main` en minuscules).
 
 
 
