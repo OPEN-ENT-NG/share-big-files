@@ -1,5 +1,17 @@
 import { moment, model } from 'entcore';
 import { http } from 'entcore-toolkit';
+import { Collection } from 'entcore';
+
+// Type-only augmentation of entcore's global model (BaseModel is declared in modelDefinitions
+// and re-exported by 'entcore'). Both members are set at runtime by this app:
+// - parseError is assigned at the bottom of this file;
+// - uploads is the collection created by model.collection(upload.Upload, ...) in app.ts.
+declare module 'entcore/types/src/ts/modelDefinitions' {
+	interface BaseModel {
+		parseError: (e: any) => any;
+		uploads: Collection<any> & { syncBigFiles: (cb?: () => void) => void };
+	}
+}
 
 var types = {
 	'doc': function (type) {

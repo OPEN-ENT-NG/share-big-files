@@ -43,3 +43,4 @@ gradle*
 .env
 dependency-reduced-pom.xml
 edifice
+package-lock.json
