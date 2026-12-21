@@ -4,7 +4,7 @@
   "description": "Community-building tool for ENT Core.",
   "main": "gulpfile.js",
   "dependencies": {
-    "entcore": "dev",
+    "entcore": "npm:@edifice.io/infra-front@dev",
     "@types/core-js": "0.9.42",
     "awesome-typescript-loader": "3.2.1",
     "core-js": "2.4.1",
@@ -15,7 +15,7 @@
     "webpack": "3.1.0",
     "webpack-stream": "3.2.0",
     "yargs": "^8.0.2",
-    "entcore-toolkit": "dev",
+    "entcore-toolkit": "npm:@edifice.io/toolkit@dev",
     "ts-loader": "^3.2.0"
   },
   "devDependencies": {
